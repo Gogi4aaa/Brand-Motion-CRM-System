@@ -58,6 +58,7 @@ export type LeadForm = z.infer<typeof leadSchema>;
 
 export const contentItemSchema = z.object({
   date: z.string(),
+  publish_time: z.string(), // "HH:MM" (София) или празно = часът по подразбиране (18:00)
   type: z.enum(["promo", "info", "reel", "project", "post"]),
   title: z.string().trim().min(1, "Заглавието е задължително"),
   notes: z.string().trim(),

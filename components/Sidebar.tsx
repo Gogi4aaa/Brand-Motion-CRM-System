@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; icon: IconName; group?: "team" }[] = [
   { href: "/dashboard", label: "Днес", icon: "dashboard" },
   { href: "/clients", label: "Клиенти", icon: "clients" },
   { href: "/production", label: "Продукция", icon: "production" },
+  { href: "/posts", label: "Публикации", icon: "video" },
   { href: "/pipeline", label: "Продажби", icon: "pipeline" },
   { href: "/invoices", label: "Фактури", icon: "invoices" },
   { href: "/analytics", label: "Анализи", icon: "analytics" },

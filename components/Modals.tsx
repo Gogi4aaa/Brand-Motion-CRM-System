@@ -650,8 +650,8 @@ function ContentModal() {
   const { register, handleSubmit, getValues, setValue, watch, formState: { errors, isSubmitting } } = useForm<ContentItemForm>({
     resolver: zodResolver(contentItemSchema),
     defaultValues: editing
-      ? { date: editing.date ?? "", type: editing.type, title: editing.title, notes: editing.notes, hook: editing.hook ?? "", hook_type: editing.hook_type ?? "", script: editing.script ?? "", cta: editing.cta ?? "", caption: editing.caption ?? "", footage_url: editing.footage_url ?? "", thumbnail_url: editing.thumbnail_url ?? "", final_url: editing.final_url ?? "", published: editing.published ?? false, cycle_month: cycles.find((c) => c.id === (live?.cycle_id ?? editing.cycle_id))?.month ?? "" }
-      : { date: createCtx?.date ?? "", type: "promo", title: "", notes: "", hook: "", hook_type: "", script: "", cta: "", caption: "", footage_url: "", thumbnail_url: "", final_url: "", published: false, cycle_month: "" },
+      ? { date: editing.date ?? "", publish_time: (editing.publish_time ?? "").slice(0, 5), type: editing.type, title: editing.title, notes: editing.notes, hook: editing.hook ?? "", hook_type: editing.hook_type ?? "", script: editing.script ?? "", cta: editing.cta ?? "", caption: editing.caption ?? "", footage_url: editing.footage_url ?? "", thumbnail_url: editing.thumbnail_url ?? "", final_url: editing.final_url ?? "", published: editing.published ?? false, cycle_month: cycles.find((c) => c.id === (live?.cycle_id ?? editing.cycle_id))?.month ?? "" }
+      : { date: createCtx?.date ?? "", publish_time: "", type: "promo", title: "", notes: "", hook: "", hook_type: "", script: "", cta: "", caption: "", footage_url: "", thumbnail_url: "", final_url: "", published: false, cycle_month: "" },
   });
   const onSubmit = (f: ContentItemForm) => (editing ? updateContentItem(editing.id, f) : addContentItem(createCtx!.clientId, f));
   // Постът има различни полета: без Кука/Сценарий/CTA, с „Текст на поста“.
@@ -718,8 +718,9 @@ function ContentModal() {
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="bm-modal__body" style={{ display: "flex", flexDirection: "column", gap: "var(--bm-space-4)" }}>
           {aiError && <div className="bm-alert bm-alert--danger">{aiError}</div>}
-          <div className="bm-form-row">
+          <div className="bm-form-row bm-form-row--3">
             <div className="bm-field"><label className="bm-label">Дата</label><input className="bm-input" type="date" disabled={!canPublish} title={canPublish ? "" : "Датите се насрочват от админ, мениджър или Публикуващ"} {...register("date")} /><Err msg={errors.date?.message} /></div>
+            <div className="bm-field"><label className="bm-label">Час на публикуване</label><input className="bm-input" type="time" step={300} disabled={!canPublish} title={canPublish ? "Празно = 18:00. Ако видеото вече е насрочено, смяната го мести навсякъде (FB, IG, TikTok)." : "Часът се насрочва от админ, мениджър или Публикуващ"} {...register("publish_time")} /></div>
             <div className="bm-field"><label className="bm-label">Тип</label><select className="bm-select" {...register("type")}>{CONTENT_TYPES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
           </div>
           {!isPost && (

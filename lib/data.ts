@@ -605,6 +605,7 @@ export const NAV_ACCESS: Record<string, AccessRole[]> = {
   invoices: ["admin"],
   payouts: ["admin", "manager", "worker"], // всеки вижда САМО своите (RLS); админ вижда всички
   bookings: ["admin"],
+  posts: ["admin"], // „Публикации“ — графикът и редакцията на постовете
 };
 
 export const canAccess = (role: AccessRole, key: string) =>
@@ -931,6 +932,7 @@ export interface ContentItem {
   id: string;
   client: string; // client id
   date: string | null; // ISO yyyy-mm-dd, or null when unscheduled (backlog)
+  publish_time?: string | null; // "HH:MM[:SS]" — точен час на публикуване (София); празно = 18:00
   type: ContentType;
   title: string;
   notes: string;
