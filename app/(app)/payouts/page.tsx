@@ -290,7 +290,7 @@ function AdminPayouts() {
                       ) : (
                         <span className="pay-mode pay-mode--per">
                           {r.chips.length
-                            ? r.chips.map((c) => `${money(c.price)} ${c.label.toLowerCase()}`).join(" · ")
+                            ? r.chips.map((c, ci) => <span key={c.label}>{ci > 0 ? " · " : ""}<Money>{money(c.price)}</Money> {c.label.toLowerCase()}</span>)
                             : "без тарифа"}
                         </span>
                       )}
@@ -314,7 +314,7 @@ function AdminPayouts() {
                     style={owedNow ? undefined : { opacity: .4, pointerEvents: "none" }}
                     onClick={(e) => { e.stopPropagation(); if (owedNow) setPayFor(r.m.id); }}
                     onKeyDown={(e) => { if (owedNow && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); setPayFor(r.m.id); } }}>
-                    {owedNow ? `Плати ${money(owedNow)}` : "Плати"}
+                    {owedNow ? <>Плати <Money>{money(owedNow)}</Money></> : "Плати"}
                   </span>
                 </button>
 
@@ -395,7 +395,7 @@ function AdminPayouts() {
                     <div className="pay-dfoot">
                       <span className="sel">
                         {sel.payable.length > 0
-                          ? <>Избрани <b>{sel.ids.length}</b> от {sel.payable.length} · <b>{money(sel.sum)}</b></>
+                          ? <>Избрани <b>{sel.ids.length}</b> от {sel.payable.length} · <b><Money>{money(sel.sum)}</Money></b></>
                           : r.pkg && r.pkg.status === "open"
                             ? "Пакетът се плаща наведнъж — отделните видеа не се маркират"
                             : "Няма дължими позиции"}
@@ -407,21 +407,21 @@ function AdminPayouts() {
                         <button className="bm-btn bm-btn--primary bm-btn--sm"
                           disabled={sel.ids.length === 0 && sel.pkgs.length === 0}
                           onClick={() => setPayFor(r.m.id)}>
-                          {sel.all && !sel.pkgs.length ? "Плати всичко" : `Плати избраните (${money(sel.sum)})`}
+                          {sel.all && !sel.pkgs.length ? "Плати всичко" : <>Плати избраните (<Money>{money(sel.sum)}</Money>)</>}
                         </button>
                       )}
                     </div>
 
                     {/* ---- Равносметката е диагностиката, не украса ---- */}
                     <div className="pay-recon">
-                      <span>Дължимо сега <b>{money(r.owed?.owed_videos || 0)}</b> — видеата извън пакета</span>
+                      <span>Дължимо сега <b><Money>{money(r.owed?.owed_videos || 0)}</Money></b> — видеата извън пакета</span>
                       {r.pkg && r.pkg.status === "open" && (
-                        <span>При затваряне на пакета <b>{money(r.pkg.payable_now)}</b></span>
+                        <span>При затваряне на пакета <b><Money>{money(r.pkg.payable_now)}</Money></b></span>
                       )}
                       {(r.owed?.owed_packages || 0) > 0 && (
-                        <span>Завършени пакети <b>{money(r.owed?.owed_packages || 0)}</b></span>
+                        <span>Завършени пакети <b><Money>{money(r.owed?.owed_packages || 0)}</Money></b></span>
                       )}
-                      <span>Общо в реда горе <b>{money(owedNow)}</b></span>
+                      <span>Общо в реда горе <b><Money>{money(owedNow)}</Money></b></span>
                     </div>
                   </div>
                 )}
@@ -557,7 +557,7 @@ function EarningRow({
         {e.submitted_at && <><br />подадено <b>{shortDay(e.submitted_at)}</b></>}
       </span>
       <span className="pay-amt">
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+        <Money><span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           €<input type="number" step="0.01" min="0" defaultValue={e.price} key={e.id + ":" + e.price}
             disabled={paid || !!e.package_id}
             onClick={(ev) => ev.preventDefault()}
@@ -569,10 +569,10 @@ function EarningRow({
               borderRadius: 4, background: paid || e.package_id ? "var(--bm-surface-2)" : "var(--bm-surface)",
               color: "var(--bm-text)", font: "inherit" }}
             title={e.package_id ? "Цената идва от пакета" : paid ? "Платено" : "Ръчна цена — заключва се"} />
-        </span>
+        </span></Money>
         {e.bonus_amount > 0 && (
           <b style={{ color: got ? "var(--bm-success-600)" : e.bonus_status === "missed" ? "var(--bm-text-subtle)" : "var(--bm-warning-700)" }}>
-            {" "}{e.bonus_status === "missed" ? "+€0" : "+" + money(e.bonus_amount)}
+            {" "}<Money>{e.bonus_status === "missed" ? "+€0" : "+" + money(e.bonus_amount)}</Money>
           </b>
         )}
         <span className="cap">{caption}</span>
@@ -760,7 +760,7 @@ function VideoPicker({
                 <span>{e.earned_at ? "завършено" : e.timeline === "чака преглед" ? "чака преглед" : "в процес"}</span>
               </span>
             </span>
-            <span className="pay-vprice" style={{ color: "var(--bm-text-subtle)" }}>{money(e.price)}</span>
+            <span className="pay-vprice" style={{ color: "var(--bm-text-subtle)" }}><Money>{money(e.price)}</Money></span>
           </label>
         );
       })}
@@ -858,8 +858,8 @@ function PackageModal({
               <input className="bm-input" type="number" min={1} value={target}
                 onChange={(e) => setTarget(Math.max(1, parseInt(e.target.value) || 1))} /></div>
             <div className="bm-field"><label className="bm-label">Обща цена (€)</label>
-              <input className="bm-input" type="number" step="0.01" min={0} value={total}
-                onChange={(e) => setTotal(parseFloat(e.target.value) || 0)} /></div>
+              <Money block><input className="bm-input" type="number" step="0.01" min={0} value={total}
+                onChange={(e) => setTotal(parseFloat(e.target.value) || 0)} /></Money></div>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--bm-space-3)" }}>
@@ -877,11 +877,11 @@ function PackageModal({
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--bm-space-3)" }}>
             <div className="bm-field"><label className="bm-label">Базова цена (€)</label>
-              <input className="bm-input" type="number" step="0.01" min={0} value={base} placeholder="без пакет"
-                onChange={(e) => setBase(e.target.value)} /></div>
+              <Money block><input className="bm-input" type="number" step="0.01" min={0} value={base} placeholder="без пакет"
+                onChange={(e) => setBase(e.target.value)} /></Money></div>
             <div className="bm-field"><label className="bm-label">Премия за срок (€)</label>
-              <input className="bm-input" type="number" step="0.01" min={0} value={bonus}
-                onChange={(e) => setBonus(parseFloat(e.target.value) || 0)} /></div>
+              <Money block><input className="bm-input" type="number" step="0.01" min={0} value={bonus}
+                onChange={(e) => setBonus(parseFloat(e.target.value) || 0)} /></Money></div>
           </div>
 
           <div className="bm-field"><label className="bm-label">Име</label>
@@ -902,11 +902,11 @@ function PackageModal({
           </label>
 
           <div className="pay-recon" style={{ marginTop: 0 }}>
-            <span>Цена на видео <b>{money(perVideo)}</b></span>
-            {bonus > 0 && <span>С премия <b>{money(perVideo + bonus)}</b></span>}
+            <span>Цена на видео <b><Money>{money(perVideo)}</Money></b></span>
+            {bonus > 0 && <span>С премия <b><Money>{money(perVideo + bonus)}</Money></b></span>}
             {saved !== null && (
               <span style={{ color: saved >= 0 ? "var(--bm-success-600)" : "var(--bm-danger-600)" }}>
-                {saved >= 0 ? "Спестяваш" : "Плащаш повече с"} <b>{money(Math.abs(saved))}</b>
+                {saved >= 0 ? "Спестяваш" : "Плащаш повече с"} <b><Money>{money(Math.abs(saved))}</Money></b>
               </span>
             )}
           </div>

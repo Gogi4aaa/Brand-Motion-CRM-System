@@ -8,6 +8,7 @@
 
 import { useRef, useState } from "react";
 import type { MonthPnl } from "@/lib/data";
+import { Money, useMoneyMask } from "./MoneyLock";
 
 // Кръгла стъпка за оста: 1 / 2 / 2.5 / 5 / 10 × 10^k
 function niceStep(max: number, ticks = 4) {
@@ -54,6 +55,7 @@ export function MoneyChart({ data }: { data: MonthPnl[] }) {
   for (let v = 0; v <= max + 0.001; v += st) ticks.push(v);
   const pts = data.map((d, i) => [L + step * i + step / 2, y(d.profit)] as const);
   const { box, tip, onMove, onLeave } = useHover(data.length, L, step);
+  const mask = useMoneyMask();
 
   return (
     <div className="an-chartbox" ref={box}>
@@ -63,7 +65,7 @@ export function MoneyChart({ data }: { data: MonthPnl[] }) {
           <g key={v}>
             <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--bm-border)" strokeWidth={1} />
             <text x={L - 10} y={y(v) + 4} textAnchor="end" fill="var(--bm-text-subtle)" fontSize={11}
-              fontFamily="var(--bm-font-mono)">{kfmt(v)}</text>
+              fontFamily="var(--bm-font-mono)">{mask(kfmt(v))}</text>
           </g>
         ))}
         {data.map((d, i) => {
@@ -91,9 +93,9 @@ export function MoneyChart({ data }: { data: MonthPnl[] }) {
       {tip && data[tip.i] && (
         <div className="an-tip" style={{ opacity: 1, left: tip.x, top: tip.y }}>
           <div className="th">{data[tip.i].label}</div>
-          <div className="tr"><span><i style={{ background: "var(--s1)" }} />Приход</span><b>{eur(data[tip.i].revenue)}</b></div>
-          <div className="tr"><span><i style={{ background: "var(--s2)" }} />Разход</span><b>{eur(data[tip.i].cost)}</b></div>
-          <div className="tr"><span><i style={{ background: "var(--s3)" }} />Печалба</span><b>{eur(data[tip.i].profit)}</b></div>
+          <div className="tr"><span><i style={{ background: "var(--s1)" }} />Приход</span><b><Money>{eur(data[tip.i].revenue)}</Money></b></div>
+          <div className="tr"><span><i style={{ background: "var(--s2)" }} />Разход</span><b><Money>{eur(data[tip.i].cost)}</Money></b></div>
+          <div className="tr"><span><i style={{ background: "var(--s3)" }} />Печалба</span><b><Money>{eur(data[tip.i].profit)}</Money></b></div>
           <div className="tr"><span>Марж</span><b>{data[tip.i].revenue > 0 ? Math.round((data[tip.i].profit / data[tip.i].revenue) * 100) + "%" : "—"}</b></div>
         </div>
       )}
@@ -137,8 +139,8 @@ export function VideosChart({ data }: { data: MonthPnl[] }) {
         <div className="an-tip" style={{ opacity: 1, left: tip.x, top: tip.y }}>
           <div className="th">{data[tip.i].label}</div>
           <div className="tr"><span>Завършени видеа</span><b>{data[tip.i].videos}</b></div>
-          <div className="tr"><span>Разход за екип</span><b>{eur(data[tip.i].cost)}</b></div>
-          <div className="tr"><span>Средно на видео</span><b>{eur(+data[tip.i].costPerVideo.toFixed(2))}</b></div>
+          <div className="tr"><span>Разход за екип</span><b><Money>{eur(data[tip.i].cost)}</Money></b></div>
+          <div className="tr"><span>Средно на видео</span><b><Money>{eur(+data[tip.i].costPerVideo.toFixed(2))}</Money></b></div>
         </div>
       )}
     </div>

@@ -6,7 +6,7 @@ import { useStore } from "@/components/store";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Avatar";
 import { clientsById, invStatusMeta, prioMeta, fmtK, fmtFull, owedFor, inCurrentMonth, parseDay, monthCollections, monthKey, monthLabel, fmtDay } from "@/lib/data";
-import { Money } from "@/components/MoneyLock";
+import { Money, MoneyText } from "@/components/MoneyLock";
 import { MonthProgressCard } from "@/components/MonthProgress";
 import { TodayView } from "@/components/TodayView";
 
@@ -161,7 +161,7 @@ function TeamDashboard() {
                 <div key={n.id} onClick={() => markNotificationRead(n.id)} style={{ display: "flex", gap: "var(--bm-space-3)", padding: "var(--bm-space-3) 0", borderBottom: "1px solid var(--bm-border)", cursor: "pointer" }}>
                   <Avatar initials={n.actor_initials} />
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "var(--bm-text-sm)", fontWeight: n.read ? 400 : 600 }}>{n.body}</div>
+                    <div style={{ fontSize: "var(--bm-text-sm)", fontWeight: n.read ? 400 : 600 }}><MoneyText text={n.body} /></div>
                     <small style={{ color: "var(--bm-text-subtle)" }}>{ago(n.created_at)}</small>
                   </div>
                 </div>
@@ -250,7 +250,7 @@ function TeamDashboard() {
               {feed.map((a, i) => (
                 <div key={i} style={{ display: "flex", gap: "var(--bm-space-3)", padding: "var(--bm-space-3) 0", borderBottom: "1px solid var(--bm-border)" }}>
                   <Avatar initials={a.who} />
-                  <div><div><b>{a.name}</b> {a.text}</div><small style={{ color: "var(--bm-text-subtle)" }}>{a.when}</small></div>
+                  <div><div><b>{a.name}</b> <MoneyText text={a.text} /></div><small style={{ color: "var(--bm-text-subtle)" }}>{a.when}</small></div>
                 </div>
               ))}
             </div>

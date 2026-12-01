@@ -83,6 +83,10 @@ async function resizeToSquareDataUrl(file: File, size: number): Promise<string> 
 // `id` е profile_id (uuid) — по него върви плащането по видео (0046).
 export interface CurrentUser { id: string; name: string; initials: string; role: string; isAdmin: boolean; level: AccessRole }
 export interface ActivityItem { id: string; actor_name: string; actor_initials: string; action: string; created_at: string; audience?: "team" | "admin" }
+// Колоните на clients без парите. Изрично изброени, защото след 0068 колоната mrr
+// не се чете директно от таблицата (select("*") би върнал „permission denied“).
+const CLIENT_COLS = "id, name, initials, industry, status, owner, health, note, created_at, editor, analysis_status, analysis_notes, brand_voice, target_audience, brand_assets_url, churned_at, archived_at, videos_per_month, payment_terms_days, billing_email, contract_start, platforms, services, contract_months, website, onboarding, engagement";
+
 export interface NotificationItem { id: string; recipient: string; actor_name: string; actor_initials: string; body: string; link: string; entity_type: string; entity_id: string; read: boolean; created_at: string }
 
 export type Modal =
@@ -327,7 +331,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         const sb = createClient();
         const [c, iv, t, act, tm, cm, ld, ci, cc, auth, cyc, apv, vm, bk, tp, wr] = await Promise.all([
-          sb.from("clients").select("*").order("created_at"),
+          sb.from("clients").select(CLIENT_COLS).order("created_at"),
           sb.from("invoices").select("*").order("created_at"),
           sb.from("tasks").select("*").order("created_at"),
           sb.from("activity").select("*").order("created_at", { ascending: false }).limit(20),
@@ -382,7 +386,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const pl = await sb.from("client_pipeline").select("id, client_id, name, status, updated_at").order("created_at", { ascending: false });
         if (pl.data && !cancelled) setPipeline(pl.data as PipelineRow[]);
         if (cancelled) return;
-        if (c.data) setClients(c.data as Client[]);
+        if (c.error) console.error("[BrandMotion] clients load failed:", c.error);
+        if (c.data) {
+          // Месечната такса (mrr) се чете отделно: v_client_money връща редове само
+          // за админ (0068). Преди миграцията изгледът липсва → старият път.
+          let money = await sb.from("v_client_money").select("id, mrr");
+          if (money.error) money = await sb.from("clients").select("id, mrr");
+          const mrrOf = new Map<string, number>(((money.data || []) as { id: string; mrr: number }[]).map((r) => [r.id, Number(r.mrr) || 0]));
+          setClients((c.data as unknown as Omit<Client, "mrr">[]).map((r) => ({ ...r, mrr: mrrOf.get(r.id) ?? 0 })) as Client[]);
+        }
         if (iv.data) setInvoices((iv.data as InvoiceRow[]).map(({ client_id, ...r }) => ({ ...r, client: client_id })));
         // Заплащането идва от приватната task_pay (RLS я филтрира). Сливаме го в
         // задачите, за да работи целият код (payoutFor и т.н.) непроменен; не-админ

@@ -2,6 +2,7 @@
 
 import { useStore } from "@/components/store";
 import { Avatar } from "@/components/Avatar";
+import { Money } from "@/components/MoneyLock";
 import { PRODUCTION_ROLES, ROLE_LABELS, memberTitle, videoPriceFor, type AccessRole } from "@/lib/data";
 
 const ROLE_HELP: Record<AccessRole, string> = {
@@ -152,14 +153,14 @@ export default function TeamPage() {
                       {m.role === "admin" ? (
                         <span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>—</span>
                       ) : (
-                        <input
+                        <Money><input
                           type="number" step="0.01" min="0"
                           defaultValue={rateOf(m)}
                           key={rateOf(m)}
                           onBlur={(e) => { const v = parseFloat(e.currentTarget.value); if (!Number.isNaN(v) && v !== (rateOf(m))) { setMemberRate(m.id, v); setVideoRate(m.id, v); } }}
                           style={{ width: 74, textAlign: "right", padding: "4px 6px", border: "1px solid var(--bm-border)", borderRadius: "var(--bm-radius-sm)", background: "var(--bm-surface)", color: "var(--bm-text)" }}
                           title="Тарифа по подразбиране на видео. Отделните роли и клиенти могат да имат своя цена."
-                        />
+                        /></Money>
                       )}
                     </td>
                   )}

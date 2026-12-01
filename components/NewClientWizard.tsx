@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { Money } from "./MoneyLock";
 import { useStore } from "./store";
 import { PackageEditor, emptyPackage } from "./PackageEditor";
 import { ONBOARDING_CHECKS, PLATFORMS, type ClientPackage } from "@/lib/crm";
@@ -133,7 +134,7 @@ export function NewClientWizard() {
               <>
                 <dl className="crm-summary">
                   <dt>Клиент</dt><dd>{name} · {industry}</dd>
-                  <dt>Пакет</dt><dd>{pkg.videos_per_month} видеа · {pkg.price} €/мес{pkg.contract_months ? ` · ${pkg.contract_months} мес.` : ""}</dd>
+                  <dt>Пакет</dt><dd>{pkg.videos_per_month} видеа · <Money>{pkg.price} €</Money>/мес{pkg.contract_months ? ` · ${pkg.contract_months} мес.` : ""}</dd>
                   <dt>Платформи</dt><dd>{pkg.platforms.map((p) => PLATFORMS.find((x) => x.id === p)?.label || p).join(", ") || "—"}</dd>
                   <dt>Включва</dt><dd>{pkg.services.join(", ") || "—"}</dd>
                   <dt>Отговорник</dt><dd>{nameOf(owner)}{editor ? ` · монтаж ${nameOf(editor)}` : ""}</dd>

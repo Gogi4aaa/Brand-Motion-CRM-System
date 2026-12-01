@@ -105,7 +105,7 @@ export function MonthCollections() {
                   <div style={{ display: "flex", flexDirection: "column", gap: "var(--bm-space-3)", background: "var(--bm-surface-2)", borderRadius: "var(--bm-radius-md)", padding: "var(--bm-space-3)" }}>
                     {editing === r.client.id ? (
                       <div style={{ display: "flex", gap: "var(--bm-space-2)", flexWrap: "wrap", alignItems: "flex-end" }}>
-                        <label className="bm-field" style={{ flex: "0 0 130px" }}><span className="bm-label">Очаквано (EUR)</span><input className="bm-input" type="number" min={0} step="0.01" autoFocus value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} /></label>
+                        <label className="bm-field" style={{ flex: "0 0 130px" }}><span className="bm-label">Очаквано (EUR)</span><Money block><input className="bm-input" type="number" min={0} step="0.01" autoFocus value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} /></Money></label>
                         <label className="bm-field" style={{ flex: "1 1 180px" }}><span className="bm-label">Бележка (по избор)</span><input className="bm-input" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="напр. +2 допълнителни видеа" /></label>
                         <button className="bm-btn bm-btn--primary bm-btn--sm" onClick={() => saveEdit(r)}>Запази</button>
                         <button className="bm-btn bm-btn--ghost bm-btn--sm" onClick={() => setEditing(null)}>Отказ</button>

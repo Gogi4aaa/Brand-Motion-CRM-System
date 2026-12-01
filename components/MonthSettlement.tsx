@@ -118,7 +118,7 @@ export function MonthSettlement({
               <b>Сметката не се връзва.</b> Не плащай по нея, докато не се изясни:
               {broken.map((c) => (
                 <div key={c.profile_id} style={{ fontFamily: "var(--bm-font-mono)", fontSize: 12.5, marginTop: 4 }}>
-                  {c.initials}: от редовете {money(c.from_lines)} · дължимо {money(c.from_view)}
+                  {c.initials}: от редовете <Money>{money(c.from_lines)}</Money> · дължимо <Money>{money(c.from_view)}</Money>
                 </div>
               ))}
             </div>
@@ -153,8 +153,8 @@ export function MonthSettlement({
                     <Group title="Пренесено от предишни месеци" lines={p.carried} muted />
                     {p.check && (
                       <div className="pay-recon" style={{ marginTop: 8 }}>
-                        <span>Сбор от редовете <b>{money(p.check.from_lines)}</b></span>
-                        <span>Дължимо в системата <b>{money(p.check.from_view)}</b></span>
+                        <span>Сбор от редовете <b><Money>{money(p.check.from_lines)}</Money></b></span>
+                        <span>Дължимо в системата <b><Money>{money(p.check.from_view)}</Money></b></span>
                         <span style={{ color: p.check.ok ? "var(--bm-success-600)" : "var(--bm-danger-600)" }}>
                           {p.check.ok ? "✓ връзва се" : "✕ РАЗМИНАВАНЕ"}
                         </span>

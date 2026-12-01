@@ -71,19 +71,37 @@ export function MoneyLockProvider({ children }: { children: React.ReactNode }) {
 }
 
 // Обвивка на всяка сума. Замъглена, докато не се отключи; цъкане иска парола.
-export function Money({ children }: { children: React.ReactNode }) {
+// block → за цели полета (input) и блокове: заемат реда и не приемат писане,
+// докато са заключени.
+export function Money({ children, block }: { children: React.ReactNode; block?: boolean }) {
   const { revealed, requestUnlock } = useMoneyLock();
   if (revealed) return <>{children}</>;
   return (
     <span
-      className="bm-money-locked"
+      className={"bm-money-locked" + (block ? " bm-money-locked--block" : "")}
       role="button"
       tabIndex={0}
       title="Скрито — цъкни, за да отключиш сумите"
-      onClick={(e) => { e.stopPropagation(); requestUnlock(); }}
+      onClickCapture={(e) => { e.stopPropagation(); e.preventDefault(); requestUnlock(); }}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); requestUnlock(); } }}
     >
       {children}
     </span>
   );
+}
+
+// Суми вътре в готов текст (известия, активност, напомняния): „€1 200“, „1 200 €“,
+// „300 лв“. Текстът остава четим, само числата с валута се замъгляват.
+const MONEY_RE = /(€\s?\d(?:[\d\s.,]*\d)?k?|\d(?:[\d\s.,]*\d)?\s?(?:€|лв\.?|EUR))/;
+export const hasMoney = (t: string) => MONEY_RE.test(t || "");
+export function MoneyText({ text }: { text: string }) {
+  const { revealed } = useMoneyLock();
+  if (revealed || !text || !MONEY_RE.test(text)) return <>{text}</>;
+  return <>{text.split(MONEY_RE).map((part, i) => (i % 2 ? <Money key={i}>{part}</Money> : part))}</>;
+}
+
+// За места без JSX (оси на графики, атрибути): връща текста с точки вместо числа.
+export function useMoneyMask() {
+  const { revealed } = useMoneyLock();
+  return (t: string) => (revealed ? t : t.replace(new RegExp(MONEY_RE.source, "g"), "€ •••"));
 }

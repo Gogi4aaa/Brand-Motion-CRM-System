@@ -5,6 +5,7 @@
 
 import { PLATFORMS, SERVICES, type ClientPackage } from "@/lib/crm";
 import type { Client } from "@/lib/data";
+import { Money } from "./MoneyLock";
 
 export function PackageEditor({ value, onChange, clients, excludeId }: {
   value: ClientPackage;
@@ -29,7 +30,7 @@ export function PackageEditor({ value, onChange, clients, excludeId }: {
           <div className="crm-chips">
             {templates.map((c) => (
               <button key={c.id} type="button" className="crm-chip" onClick={() => set({ videos_per_month: c.videos_per_month ?? null, price: c.mrr, platforms: c.platforms?.length ? c.platforms : value.platforms, services: c.services?.length ? c.services : value.services })}>
-                {c.name} · {c.videos_per_month} видеа · {c.mrr} €
+                {c.name} · {c.videos_per_month} видеа · <Money>{c.mrr} €</Money>
               </button>
             ))}
           </div>
@@ -47,7 +48,7 @@ export function PackageEditor({ value, onChange, clients, excludeId }: {
         </div>
         <label className="bm-field" style={{ width: 160 }}>
           <span className="bm-label">Цена на месец, €</span>
-          <input className="bm-input" type="number" min={0} inputMode="decimal" value={value.price || ""} onChange={(e) => set({ price: Number(e.target.value) || 0 })} placeholder="напр. 990" />
+          <Money block><input className="bm-input" type="number" min={0} inputMode="decimal" value={value.price || ""} onChange={(e) => set({ price: Number(e.target.value) || 0 })} placeholder="напр. 990" /></Money>
         </label>
         <label className="bm-field" style={{ width: 160 }}>
           <span className="bm-label">Срок, месеци</span>
@@ -75,7 +76,7 @@ export function PackageEditor({ value, onChange, clients, excludeId }: {
 
       {value.videos_per_month && value.price > 0 ? (
         <p className="bm-text-subtle" style={{ margin: 0, fontSize: "var(--bm-text-sm)" }}>
-          {Math.round((value.price / value.videos_per_month) * 100) / 100} € на видео. Смяната на пакета важи от този месец; минали месеци пазят стария брой.
+          <Money>{Math.round((value.price / value.videos_per_month) * 100) / 100} €</Money> на видео. Смяната на пакета важи от този месец; минали месеци пазят стария брой.
         </p>
       ) : null}
     </div>

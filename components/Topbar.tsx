@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
-import { useMoneyLock } from "./MoneyLock";
+import { useMoneyLock, MoneyText } from "./MoneyLock";
 import { useStore } from "./store";
 
 function ago(iso: string) {
@@ -54,7 +54,7 @@ function Notifications() {
               >
                 <Avatar initials={n.actor_initials} />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "var(--bm-text-sm)" }}>{n.body}</div>
+                  <div style={{ fontSize: "var(--bm-text-sm)" }}><MoneyText text={n.body} /></div>
                   <small style={{ color: "var(--bm-text-subtle)" }}>{ago(n.created_at)}</small>
                 </div>
               </div>

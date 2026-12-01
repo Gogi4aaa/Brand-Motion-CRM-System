@@ -140,6 +140,9 @@ a {
   user-select: none; -webkit-user-select: none; border-radius: 4px;
 }
 /* Мишката НЕ намалява блъра (иначе сумата се вижда). Само клавиатурен фокус подчертава. */
+/* Цяло поле/блок: заема реда; съдържанието не приема мишка и клавиатура, докато е заключено. */
+.bm-money-locked--block { display: block; }
+.bm-money-locked > * { pointer-events: none; }
 .bm-money-locked:focus-visible { outline: 2px solid var(--bm-focus-ring); outline-offset: 2px; }
 
 /* Групов избор: фиксирана лента долу-център — плава над съдържанието, така че

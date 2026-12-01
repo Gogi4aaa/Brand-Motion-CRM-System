@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
+import { Money } from "./MoneyLock";
 import { LeadTasks } from "./LeadTasks";
 import { useStore } from "./store";
 import { CommentThread } from "./CommentThread";
@@ -310,7 +311,7 @@ function ClientModal() {
           <div className="bm-field"><label className="bm-label">Име на фирма</label><input className="bm-input" {...register("name")} placeholder="напр. Фирма ООД" /><Err msg={errors.name?.message} /></div>
           <div className="bm-form-row">
             <div className="bm-field"><label className="bm-label">Индустрия</label><input className="bm-input" {...register("industry")} placeholder="напр. Търговия" /><Err msg={errors.industry?.message} /></div>
-            <div className="bm-field"><label className="bm-label">Месечно (EUR)</label><input className="bm-input" type="number" {...register("mrr", { valueAsNumber: true })} /><Err msg={errors.mrr?.message} /></div>
+            <div className="bm-field"><label className="bm-label">Месечно (EUR)</label><Money block><input className="bm-input" type="number" {...register("mrr", { valueAsNumber: true })} /></Money><Err msg={errors.mrr?.message} /></div>
           </div>
           <div className="bm-form-row bm-form-row--3">
             <div className="bm-field"><label className="bm-label">Видеа на месец</label><input className="bm-input" type="number" min={0} list="bm-video-packages" {...register("videos_per_month", { valueAsNumber: true })} /><datalist id="bm-video-packages">{VIDEO_PACKAGES.map((n) => <option key={n} value={n} />)}</datalist><span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>Колкото е договорено с този клиент. Важи от текущия месец; 0 = не е зададена.</span><Err msg={errors.videos_per_month?.message} /></div>
@@ -454,13 +455,13 @@ function LeadModal() {
           <div className="bm-field"><label className="bm-label">Сделка / фирма</label><input className="bm-input" {...register("name")} placeholder="напр. Халсион Хотели" /><Err msg={errors.name?.message} /></div>
           <div className="bm-field"><label className="bm-label">Контакт</label><input className="bm-input" {...register("contact")} placeholder="напр. Иван Петров" /></div>
           <div className="bm-form-row bm-form-row--3">
-            <div className="bm-field"><label className="bm-label">Стойност (EUR)</label><input className="bm-input" type="number" {...register("value", { valueAsNumber: true })} /><Err msg={errors.value?.message} /></div>
+            <div className="bm-field"><label className="bm-label">Стойност (EUR)</label><Money block><input className="bm-input" type="number" {...register("value", { valueAsNumber: true })} /></Money><Err msg={errors.value?.message} /></div>
             <div className="bm-field"><label className="bm-label">Етап</label><select className="bm-select" {...register("stage")}>{PIPELINE_STAGES.map((s) => <option key={s.key} value={s.key}>{s.title}</option>)}</select></div>
             <div className="bm-field"><label className="bm-label">Отговорник</label><select className="bm-select" {...register("owner")}>{ownerOpts.map((k) => <option key={k} value={k}>{k}</option>)}</select></div>
           </div>
           <div className="bm-form-row">
             <div className="bm-field"><label className="bm-label">Видеа на месец</label><input className="bm-input" type="number" min={0} placeholder="напр. 10" {...register("videos_per_month", { valueAsNumber: true })} /><span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>Пренася се в клиента, когато сделката се спечели.</span><Err msg={errors.videos_per_month?.message} /></div>
-            <div className="bm-field"><label className="bm-label">Месечна такса (EUR)</label><input className="bm-input" type="number" min={0} step="0.01" {...register("monthly_fee", { valueAsNumber: true })} /><Err msg={errors.monthly_fee?.message} /></div>
+            <div className="bm-field"><label className="bm-label">Месечна такса (EUR)</label><Money block><input className="bm-input" type="number" min={0} step="0.01" {...register("monthly_fee", { valueAsNumber: true })} /></Money><Err msg={errors.monthly_fee?.message} /></div>
           </div>
           <div className="bm-form-row">
             <div className="bm-field"><label className="bm-label">Източник</label><select className="bm-select" {...register("source")}>{LEAD_SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>
@@ -524,7 +525,7 @@ function OnboardModal() {
           <div className="bm-field"><label className="bm-label">Име на клиент</label><input className="bm-input" {...register("name")} /><Err msg={errors.name?.message} /></div>
           <div className="bm-form-row">
             <div className="bm-field"><label className="bm-label">Индустрия</label><input className="bm-input" {...register("industry")} placeholder="напр. Търговия" /><Err msg={errors.industry?.message} /></div>
-            <div className="bm-field"><label className="bm-label">Месечно (EUR)</label><input className="bm-input" type="number" {...register("mrr", { valueAsNumber: true })} /><Err msg={errors.mrr?.message} /></div>
+            <div className="bm-field"><label className="bm-label">Месечно (EUR)</label><Money block><input className="bm-input" type="number" {...register("mrr", { valueAsNumber: true })} /></Money><Err msg={errors.mrr?.message} /></div>
           </div>
           <div className="bm-form-row">
             <div className="bm-field"><label className="bm-label">Отговорник</label><select className="bm-select" {...register("owner")}>{ownerOpts.map((k) => <option key={k} value={k}>{k}</option>)}</select></div>
@@ -1325,7 +1326,7 @@ function InvoiceModal() {
         <div className="bm-modal__body" style={{ display: "flex", flexDirection: "column", gap: "var(--bm-space-4)" }}>
           <div className="bm-field"><label className="bm-label">Клиент</label><select className="bm-select" {...register("client")}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select><Err msg={errors.client?.message} /></div>
           <div className="bm-form-row">
-            <div className="bm-field"><label className="bm-label">Сума (EUR)</label><input className="bm-input" type="number" step="0.01" {...register("amount", { valueAsNumber: true })} placeholder="0.00" /><Err msg={errors.amount?.message} /></div>
+            <div className="bm-field"><label className="bm-label">Сума (EUR)</label><Money block><input className="bm-input" type="number" step="0.01" {...register("amount", { valueAsNumber: true })} placeholder="0.00" /></Money><Err msg={errors.amount?.message} /></div>
             <div className="bm-field"><label className="bm-label">Падеж</label><input className="bm-input" type="date" {...register("due_date")} /><span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>Празно = издаване + срока на клиента.</span></div>
           </div>
           <div className="bm-form-row">

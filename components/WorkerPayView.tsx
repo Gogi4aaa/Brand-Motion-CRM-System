@@ -214,7 +214,7 @@ export function WorkerPayView({
                     <Money>{money(e.price)}</Money>
                     {e.bonus_amount > 0 && (
                       <b style={{ color: got ? "var(--bm-success-600)" : "var(--bm-text-subtle)" }}>
-                        {" "}{got ? "+" + money(e.bonus_amount) : "+€0"}
+                        {" "}<Money>{got ? "+" + money(e.bonus_amount) : "+€0"}</Money>
                       </b>
                     )}
                   </span>

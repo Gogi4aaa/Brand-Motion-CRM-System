@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "react";
 import { useStore } from "./store";
-import { Money } from "./MoneyLock";
+import { Money, MoneyText } from "./MoneyLock";
 import { fmtFull } from "@/lib/data";
 import { REMINDER_STAGES, paymentReminders, type Reminder, type ReminderLogRow } from "@/lib/reminders";
 
@@ -36,7 +36,7 @@ function Row({ r, onLogged }: { r: Reminder; onLogged: (channel: string) => void
           {!r.done && r.lastSent ? ` · последно напомняне на ${fmtWhen(r.lastSent.sent_at)}` : ""}
           {!email ? " · няма имейл за фактури" : ""}
         </div>
-        {open && <pre className="pr-row__text">{r.subject + "\n\n" + r.body}</pre>}
+        {open && <pre className="pr-row__text"><MoneyText text={r.subject + "\n\n" + r.body} /></pre>}
       </div>
       <div className="pr-row__actions">
         <button type="button" className="bm-btn bm-btn--ghost bm-btn--sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? "Скрий" : "Текст"}</button>

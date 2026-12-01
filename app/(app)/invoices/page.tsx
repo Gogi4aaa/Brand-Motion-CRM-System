@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useStore } from "@/components/store";
 import { Icon } from "@/components/Icon";
 import { clientsById, invStatusMeta, fmtK, fmtFull, monthStart, parseDay, fmtDay, type InvStatus } from "@/lib/data";
-import { Money } from "@/components/MoneyLock";
+import { Money, MoneyText } from "@/components/MoneyLock";
 import { MonthCollections } from "@/components/MonthCollections";
 import { DueLabel } from "@/components/PaymentBehavior";
 import { PaymentReminders } from "@/components/PaymentReminders";
 
-function Kpi({ label, value, color, deltaCls, delta }: { label: string; value: React.ReactNode; color?: string; deltaCls: string; delta: string }) {
+function Kpi({ label, value, color, deltaCls, delta }: { label: string; value: React.ReactNode; color?: string; deltaCls: string; delta: React.ReactNode }) {
   return (
     <div className="bm-card bm-stat">
       <div className="bm-stat__label">{label}</div>
@@ -70,7 +70,7 @@ export default function InvoicesPage() {
       <section className="bm-stats">
         <Kpi label="Несъбрани" value={<Money>{fmtK(sum(outstanding))}</Money>} deltaCls="bm-text-subtle" delta={`${outstanding.length} отворени фактури`} />
         <Kpi label="Просрочени" value={<Money>{fmtK(sum(overdue))}</Money>} color="var(--bm-danger-600)" deltaCls="bm-stat__delta--down" delta={`${overdue.length} изискват внимание`} />
-        <Kpi label="Платени този месец" value={<Money>{fmtK(curSum)}</Money>} color="var(--bm-success-600)" deltaCls={paidDelta.cls} delta={paidDelta.text} />
+        <Kpi label="Платени този месец" value={<Money>{fmtK(curSum)}</Money>} color="var(--bm-success-600)" deltaCls={paidDelta.cls} delta={<MoneyText text={paidDelta.text} />} />
         <Kpi label="Чернови" value={drafts.length} deltaCls="bm-text-subtle" delta="Готови за изпращане" />
       </section>
 
