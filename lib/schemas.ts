@@ -46,13 +46,15 @@ export const leadSchema = z.object({
   name: z.string().trim().min(1, "Deal name is required"),
   contact: z.string().trim(),
   value: z.number({ message: "Enter a number" }).min(0, "Must be 0 or more"),
-  stage: z.enum(["new", "meeting", "proposal", "won", "lost", "waiting"]),
+  stage: z.enum(["new", "discovery", "meeting", "proposal", "won", "lost", "waiting"]),
   owner: z.string().trim().min(1, "Owner is required"),
   source: z.enum(["cold", "referral", "inbound", "social", "event", "other"]),
   referred_by_client_id: z.string().trim(), // празно = няма свързан клиент
   referred_by_name: z.string().trim(),      // свободно име на препоръчител
   videos_per_month: z.number({ message: "Въведи число" }).int("Цяло число").min(0, "0 или повече").max(200, "Твърде много"), // 0 = още не е договорено
   monthly_fee: z.number({ message: "Въведи число" }).min(0, "0 или повече"),
+  discovery_at: z.string(), // "YYYY-MM-DDTHH:MM" (местно време) или празно
+  notes: z.string(),
 });
 export type LeadForm = z.infer<typeof leadSchema>;
 

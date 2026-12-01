@@ -244,3 +244,58 @@
 
 /* Продажби: шест колони (с „На изчакване“) се побират на широк екран. */
 @media (min-width: 761px) { .pl-board.bm-board--6 { grid-template-columns: repeat(6, minmax(190px, 1fr)); } }
+
+/* ---- Продажби: Discovery call + задачи по сделка (0067) ------------------- */
+@media (min-width: 1201px) { .pl-board.bm-board--7 { grid-template-columns: repeat(7, minmax(170px, 1fr)); overflow-x: auto; } }
+
+.ld-next { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--bm-text-xs); padding: 4px 8px; border-radius: var(--bm-radius-sm); background: var(--bm-surface-2); color: var(--bm-text-muted); }
+.ld-next__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.ld-next__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.ld-next__when { margin-left: auto; flex-shrink: 0; white-space: nowrap; opacity: .85; }
+.ld-next--danger { background: var(--bm-danger-50); color: var(--bm-danger-700); }
+.ld-next--warn   { background: var(--bm-warning-50); color: var(--bm-warning-700); }
+.ld-next--info   { background: var(--bm-info-50); color: var(--bm-info-700); }
+.ld-next--none   { background: transparent; border: 1px dashed var(--bm-border-strong); color: var(--bm-text-subtle); }
+
+/* „Преди офертата“ — на кого да отделя време */
+.ld-focus { display: flex; flex-direction: column; gap: var(--bm-space-3); }
+.ld-focus__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--bm-space-3); flex-wrap: wrap; }
+.ld-focus__head h3 { margin: 0; font-size: var(--bm-text-base); }
+.ld-focus__sum { display: flex; gap: var(--bm-space-2); flex-wrap: wrap; }
+.ld-focus__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--bm-space-2); }
+.ld-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--bm-space-3); align-items: center; text-align: left; font: inherit; color: var(--bm-text);
+  background: var(--bm-surface); border: 1px solid var(--bm-border); border-left: 3px solid var(--bm-border-strong); border-radius: var(--bm-radius-md); padding: var(--bm-space-2) var(--bm-space-3); cursor: pointer; }
+.ld-row:hover { border-color: var(--bm-border-strong); box-shadow: var(--bm-shadow-sm); }
+.ld-row--danger { border-left-color: var(--bm-danger-500); }
+.ld-row--warn { border-left-color: var(--bm-warning-500); }
+.ld-row--info { border-left-color: var(--bm-info-500); }
+.ld-row__name { font-weight: 700; font-size: var(--bm-text-sm); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ld-row__name > b { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-row__name .bm-badge { flex-shrink: 0; }
+.ld-row__what { grid-column: 1; font-size: var(--bm-text-xs); color: var(--bm-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ld-row__when { grid-column: 2; grid-row: 1 / span 2; font-size: var(--bm-text-xs); font-weight: 600; white-space: nowrap; color: var(--bm-text-muted); }
+.ld-row--danger .ld-row__when { color: var(--bm-danger-600); }
+.ld-row--warn .ld-row__when { color: var(--bm-warning-700); }
+
+/* Прозорец на сделката */
+.ld-sec { border-top: 1px solid var(--bm-border); padding-top: var(--bm-space-4); display: flex; flex-direction: column; gap: var(--bm-space-3); }
+.ld-sec__t { font-weight: 700; font-size: var(--bm-text-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--bm-space-2); }
+.ld-tasks { display: flex; flex-direction: column; gap: var(--bm-space-2); }
+.ld-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--bm-space-2); }
+.ld-add > input:first-child { grid-column: 1 / -1; }
+.ld-quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ld-quick__l { font-size: var(--bm-text-xs); color: var(--bm-text-subtle); }
+.ld-quick button { font: inherit; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--bm-border); background: var(--bm-surface); color: var(--bm-text-muted); cursor: pointer; }
+.ld-quick button:hover, .ld-quick button.is-on { border-color: var(--bm-primary); color: var(--bm-text); }
+.ld-quick button.is-on { background: var(--bm-brand-50); }
+.ld-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ld-task { display: flex; align-items: center; gap: var(--bm-space-2); padding: 6px 8px; border: 1px solid var(--bm-border); border-radius: var(--bm-radius-md); background: var(--bm-surface); font-size: var(--bm-text-sm); }
+.ld-task input { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--bm-primary); cursor: pointer; }
+.ld-task__title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ld-task__due { flex-shrink: 0; font-size: var(--bm-text-xs); color: var(--bm-text-muted); white-space: nowrap; }
+.ld-task__x { border: 0; background: transparent; color: var(--bm-text-subtle); cursor: pointer; padding: 2px; display: grid; place-items: center; border-radius: var(--bm-radius-sm); }
+.ld-task__x svg { width: 14px; height: 14px; }
+.ld-task__x:hover { color: var(--bm-danger-600); }
+.ld-task--late { border-color: var(--bm-danger-500); }
+.ld-task--late .ld-task__due { color: var(--bm-danger-600); font-weight: 700; }
+.ld-task--done .ld-task__title { text-decoration: line-through; color: var(--bm-text-subtle); }

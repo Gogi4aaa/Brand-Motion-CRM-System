@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useStore } from "@/components/store";
 import { Icon } from "@/components/Icon";
 import { Avatar } from "@/components/Avatar";
-import { PIPELINE_STAGES, leadSourceMeta, clientsById, fmtFull, fmtK, type LeadStage } from "@/lib/data";
+import { PIPELINE_STAGES, leadSourceMeta, leadStageMeta, clientsById, fmtFull, fmtK, isPreOffer, leadNext, fmtCallWhen, type LeadStage } from "@/lib/data";
+import { LeadNextChip } from "@/components/LeadTasks";
 import { Money } from "@/components/MoneyLock";
 
 function Kpi({ label, value, deltaCls, delta }: { label: string; value: React.ReactNode; deltaCls?: string; delta?: string }) {
@@ -18,7 +19,7 @@ function Kpi({ label, value, deltaCls, delta }: { label: string; value: React.Re
 }
 
 export default function PipelinePage() {
-  const { leads, clients, moveLead, openModal } = useStore();
+  const { leads, leadTasks, clients, moveLead, openModal } = useStore();
   const [dragId, setDragId] = useState<string | null>(null);
   const byId = clientsById(clients);
 
@@ -34,6 +35,13 @@ export default function PipelinePage() {
   const winRate = closed ? Math.round((won.length / closed) * 100) : 0;
   const referrals = leads.filter((l) => l.source === "referral");
   const sum = (a: typeof leads) => a.reduce((x, b) => x + b.value, 0);
+
+  // Преди офертата: хората, на които трябва да отделя време — най-спешните първи.
+  const focus = leads.filter(isPreOffer).map((l) => ({ l, n: leadNext(l, leadTasks, now) })).sort((a, b) => b.n.score - a.n.score);
+  const focusOverdue = focus.reduce((a, x) => a + x.n.overdue, 0);
+  const focusNoStep = focus.filter((x) => x.n.tone === "none").length;
+  const todayKey = new Date(now).toDateString();
+  const callsToday = focus.filter((x) => x.l.discovery_at && new Date(x.l.discovery_at).toDateString() === todayKey).length;
 
   const onDrop = (stage: LeadStage) => { if (dragId) { moveLead(dragId, stage); setDragId(null); } };
 
@@ -58,7 +66,32 @@ export default function PipelinePage() {
         <Kpi label="Препоръки" value={referrals.length} delta={leads.length ? `${Math.round((referrals.length / leads.length) * 100)}% от всички` : "—"} />
       </section>
 
-      <div className="bm-board bm-board--6 pl-board">
+      {focus.length > 0 && (
+        <section className="bm-card ld-focus" style={{ padding: "var(--bm-space-4)" }}>
+          <div className="ld-focus__head">
+            <div>
+              <h3>Преди офертата — на кого да отделя време</h3>
+              <span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>{focus.length} {focus.length === 1 ? "човек още чака" : "души още чакат"} разговор или оферта · най-спешните са първи</span>
+            </div>
+            <div className="ld-focus__sum">
+              {focusOverdue > 0 && <span className="bm-badge bm-badge--danger">{focusOverdue} {focusOverdue === 1 ? "просрочена задача" : "просрочени задачи"}</span>}
+              {callsToday > 0 && <span className="bm-badge bm-badge--warning">{callsToday} {callsToday === 1 ? "разговор" : "разговора"} днес</span>}
+              {focusNoStep > 0 && <span className="bm-badge bm-badge--neutral">{focusNoStep} без следваща стъпка</span>}
+            </div>
+          </div>
+          <div className="ld-focus__list">
+            {focus.map(({ l, n }) => (
+              <button key={l.id} type="button" className={"ld-row ld-row--" + n.tone} onClick={() => openModal({ kind: "lead", mode: "edit", lead: l })}>
+                <span className="ld-row__name"><b>{l.name}</b><span className={"bm-badge " + leadStageMeta(l.stage).cls}>{leadStageMeta(l.stage).label}</span></span>
+                <span className="ld-row__what">{n.label}{n.open > 1 ? ` · още ${n.open - 1} ${n.open - 1 === 1 ? "задача" : "задачи"}` : ""}</span>
+                <span className="ld-row__when">{n.when || "сложи задача"}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="bm-board bm-board--7 pl-board">
         {PIPELINE_STAGES.map((col) => {
           const items = leads.filter((l) => l.stage === col.key);
           const colIdx = PIPELINE_STAGES.findIndex((c) => c.key === col.key);
@@ -100,6 +133,10 @@ export default function PipelinePage() {
                       {l.stage === "waiting" && daysIn(l.stage_changed_at) !== null && (
                         <span className={"bm-badge " + ((daysIn(l.stage_changed_at) || 0) >= 30 ? "bm-badge--danger" : "bm-badge--neutral")} style={{ alignSelf: "flex-start" }}>чака от {daysIn(l.stage_changed_at)} {daysIn(l.stage_changed_at) === 1 ? "ден" : "дни"}</span>
                       )}
+                      {l.discovery_at && (l.stage === "new" || l.stage === "discovery") && (
+                        <div style={{ fontSize: "var(--bm-text-xs)", fontWeight: 600, color: "var(--bm-brand-600)" }}>Разговор: {fmtCallWhen(l.discovery_at)}</div>
+                      )}
+                      {isPreOffer(l) && <LeadNextChip lead={l} now={now} />}
                       {l.source === "referral" && ref && (
                         <div style={{ fontSize: "var(--bm-text-xs)", color: "var(--bm-brand-600)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`Препоръчан от ${ref}`}>↩ {ref}</div>
                       )}

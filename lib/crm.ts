@@ -5,7 +5,7 @@
 // старо. Целта за месеца идва от content_cycles.target_count (снимка на пакета
 // за този месец), а ако такава няма — от текущия пакет на клиента.
 
-import { monthProgress, expectedByToday, videoHealth, type Client, type ContentItem, type ContentCycle, type Invoice } from "./data";
+import { monthProgress, expectedByToday, videoHealth, type Client, type ContentItem, type ContentCycle, type Invoice, type Lead, type LeadTask, isPreOffer, leadNext } from "./data";
 
 export interface PipelineRow {
   id: string;
@@ -159,8 +159,10 @@ export function buildNudges(args: {
   invoices: Invoice[];
   cycles: ContentCycle[];
   pipeline: PipelineRow[];
+  leads?: Lead[];
+  leadTasks?: LeadTask[];
 }): Nudge[] {
-  const { clients, items, invoices, cycles, pipeline } = args;
+  const { clients, items, invoices, cycles, pipeline, leads = [], leadTasks = [] } = args;
   const live = liveClients(clients);
   const ym = ymNow();
   const out: Nudge[] = [];
@@ -256,6 +258,21 @@ export function buildNudges(args: {
       title: `${hot.length} ${hot.length === 1 ? "видео иска" : "видеа искат"} внимание${late ? ` · ${late} след датата` : ""}`,
       detail: hot.slice(0, 3).map(({ it, h }) => `${nameOf(it.client)}: ${(it.title || "(без заглавие)").slice(0, 34)} — ${h.label}`).join(" · ") + (hot.length > 3 ? ` · и още ${hot.length - 3}` : ""),
       action: { label: "Виж ги на дъската", href: "/production?attention=1", primary: late > 0 },
+    });
+  }
+
+  // Продажби: хора преди офертата с просрочена задача, разговор днес/утре или
+  // минал разговор без записан резултат (0067).
+  const nowMs = today.getTime();
+  const sales = leads.filter(isPreOffer).map((l) => ({ l, n: leadNext(l, leadTasks, nowMs) }))
+    .filter(({ n }) => n.tone === "danger" || n.tone === "warn").sort((a, b) => b.n.score - a.n.score);
+  if (sales.length) {
+    const lateN = sales.filter((x) => x.n.tone === "danger").length;
+    out.push({
+      id: "sales-focus", tone: lateN ? "danger" : "warn", badge: sales.length + "×", score: 520 + lateN * 40 + sales.length * 5,
+      title: `${sales.length} ${sales.length === 1 ? "потенциален клиент чака" : "потенциални клиенти чакат"} теб${lateN ? ` · ${lateN} с просрочена задача` : ""}`,
+      detail: sales.slice(0, 3).map(({ l, n }) => `${l.name}: ${n.label.slice(0, 40)}${n.when ? " — " + n.when : ""}`).join(" · ") + (sales.length > 3 ? ` · и още ${sales.length - 3}` : ""),
+      action: { label: "Отвори Продажби", href: "/pipeline", primary: lateN > 0 },
     });
   }
 

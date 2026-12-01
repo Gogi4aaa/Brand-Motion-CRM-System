@@ -42,12 +42,12 @@ function NudgeRow({ n, onAction }: { n: Nudge; onAction: (n: Nudge) => void }) {
 }
 
 export function TodayView() {
-  const { clients, contentItems, invoices, cycles, pipeline, currentUser, openModal, setClientStatus, startStrategy } = useStore();
+  const { clients, contentItems, invoices, cycles, pipeline, leads, leadTasks, currentUser, openModal, setClientStatus, startStrategy } = useStore();
   const ym = ymNow();
   const monthWord = ymLong(ym);
   const live = liveClients(clients);
   const byId = clientsById(clients);
-  const nudges = buildNudges({ clients, items: contentItems, invoices, cycles, pipeline });
+  const nudges = buildNudges({ clients, items: contentItems, invoices, cycles, pipeline, leads, leadTasks });
   const [showAll, setShowAll] = useState(false);
 
   const publishedNow = contentItems.filter((it) => it.published && (it.published_at || it.date || "").slice(0, 7) === ym);

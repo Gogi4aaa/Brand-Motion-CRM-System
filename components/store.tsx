@@ -33,6 +33,7 @@ import { type MonthTarget,
   type TeamMember,
   type Comment,
   type Lead,
+  type LeadTask,
   type LeadStage,
   type ContentItem,
   type ContentType,
@@ -153,6 +154,10 @@ interface Store {
   team: TeamMember[];
   comments: Comment[];
   leads: Lead[];
+  leadTasks: LeadTask[];
+  addLeadTask: (leadId: string, title: string, due: string) => void;
+  toggleLeadTask: (id: string) => void;
+  deleteLeadTask: (id: string) => void;
   contentItems: ContentItem[];
   cycles: ContentCycle[];
   approvals: Approval[];
@@ -294,6 +299,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [team, setTeam] = useState<TeamMember[]>(seedTeam);
   const [comments, setComments] = useState<Comment[]>([]);
   const [leads, setLeads] = useState<Lead[]>(seedLeads);
+  const [leadTasks, setLeadTasks] = useState<LeadTask[]>([]);
   const [contentItems, setContentItems] = useState<ContentItem[]>(seedContentItems);
   const [cycles, setCycles] = useState<ContentCycle[]>([]);
   const [pipeline, setPipeline] = useState<PipelineRow[]>([]);
@@ -369,6 +375,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
         const bp = await sb.from("brand_profiles").select("*");
         if (bp.data && !cancelled) setBrandProfiles(bp.data as BrandProfile[]);
+        // Задачи по сделките (0067). RLS: само админ; без миграцията остава празно.
+        const lt = await sb.from("lead_tasks").select("*").order("created_at");
+        if (lt.data && !cancelled) setLeadTasks(lt.data as LeadTask[]);
         // Агентският поток (стратегия → оферта → …). RLS: само админ го вижда.
         const pl = await sb.from("client_pipeline").select("id, client_id, name, status, updated_at").order("created_at", { ascending: false });
         if (pl.data && !cancelled) setPipeline(pl.data as PipelineRow[]);
@@ -652,7 +661,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   });
 
   const addLead = useCallback((f: LeadForm) => {
-    const row = { id: "l-" + Date.now(), name: f.name, contact: f.contact, value: f.value, stage: f.stage, owner: f.owner, videos_per_month: f.videos_per_month || null, monthly_fee: f.monthly_fee || null, ...leadReferral(f) };
+    const row = { id: "l-" + Date.now(), name: f.name, contact: f.contact, value: f.value, stage: f.stage, owner: f.owner, videos_per_month: f.videos_per_month || null, monthly_fee: f.monthly_fee || null, discovery_at: f.discovery_at ? new Date(f.discovery_at).toISOString() : null, notes: f.notes, ...leadReferral(f) };
     setLeads((list) => [...list, row]);
     sb()?.from("leads").insert(row).then(({ error }) => error && console.error("[BrandMotion] addLead failed:", error));
     logActivity(`добави клиент-възможност ${f.name}`, "admin");
@@ -660,7 +669,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [logActivity]);
 
   const updateLead = useCallback((id: string, f: LeadForm) => {
-    const patch = { name: f.name, contact: f.contact, value: f.value, stage: f.stage, owner: f.owner, videos_per_month: f.videos_per_month || null, monthly_fee: f.monthly_fee || null, ...leadReferral(f) };
+    const patch = { name: f.name, contact: f.contact, value: f.value, stage: f.stage, owner: f.owner, videos_per_month: f.videos_per_month || null, monthly_fee: f.monthly_fee || null, discovery_at: f.discovery_at ? new Date(f.discovery_at).toISOString() : null, notes: f.notes, ...leadReferral(f) };
     setLeads((list) => list.map((l) => (l.id === id ? { ...l, ...patch } : l)));
     sb()?.from("leads").update(patch).eq("id", id).then(({ error }) => error && console.error("[BrandMotion] updateLead failed:", error));
     setModal(null);
@@ -670,6 +679,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setLeads((list) => list.filter((l) => l.id !== id));
     sb()?.from("leads").delete().eq("id", id).then(({ error }) => error && console.error("[BrandMotion] deleteLead failed:", error));
     setModal(null);
+  }, []);
+
+  // ---- Задачи по сделка (0067) ----
+  const addLeadTask = useCallback((leadId: string, title: string, due: string) => {
+    const t = title.trim();
+    if (!t) return;
+    const row: LeadTask = { id: crypto.randomUUID(), lead_id: leadId, title: t, due_date: due || null, done: false, created_at: new Date().toISOString() };
+    setLeadTasks((list) => [...list, row]);
+    sb()?.from("lead_tasks").insert({ id: row.id, lead_id: leadId, title: t, due_date: row.due_date, created_by: currentUser.initials })
+      .then(({ error }) => { if (error) { console.error("[BrandMotion] addLeadTask failed:", error); setLeadTasks((list) => list.filter((x) => x.id !== row.id)); } });
+  }, [currentUser.initials]);
+
+  const toggleLeadTask = useCallback((id: string) => {
+    const cur = leadTasks.find((x) => x.id === id);
+    if (!cur) return;
+    const done = !cur.done;
+    setLeadTasks((list) => list.map((x) => (x.id === id ? { ...x, done, done_at: done ? new Date().toISOString() : null } : x)));
+    sb()?.from("lead_tasks").update({ done }).eq("id", id).then(({ error }) => error && console.error("[BrandMotion] toggleLeadTask failed:", error));
+  }, [leadTasks]);
+
+  const deleteLeadTask = useCallback((id: string) => {
+    setLeadTasks((list) => list.filter((x) => x.id !== id));
+    sb()?.from("lead_tasks").delete().eq("id", id).then(({ error }) => error && console.error("[BrandMotion] deleteLeadTask failed:", error));
   }, []);
 
   const moveLead = useCallback((id: string, stage: LeadStage) => {
@@ -1981,7 +2013,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const value: Store = {
     pipeline, createClientQuick, saveClientPackage, setClientStatus, setOnboardingCheck, setClientEngagement, startStrategy, setWaiting, loadStageEvents, loadReminderLog, logReminder,
-    clients, invoices, tasks, payRoles, videoEarnings, workerPackages, packageProgress, workerOwed, payouts, videoRates, activity, notifications, team, comments, leads, contentItems, cycles, approvals, currentUser, loading, usingMock: !supabaseConfigured, signOut,
+    clients, invoices, tasks, payRoles, videoEarnings, workerPackages, packageProgress, workerOwed, payouts, videoRates, activity, notifications, team, comments, leads, leadTasks, addLeadTask, toggleLeadTask, deleteLeadTask, contentItems, cycles, approvals, currentUser, loading, usingMock: !supabaseConfigured, signOut,
     requestApproval, requestBatchApproval, dismissSuggestion,
     addComment, notify, markNotificationRead, markAllNotificationsRead, registerPush, addLead, updateLead, deleteLead, moveLead, onboardLead, startCycle, advanceCycle,
     addContentItem, updateContentItem, deleteContentItem, importScripts, scheduleContent, clientConnections, setClientConnection,

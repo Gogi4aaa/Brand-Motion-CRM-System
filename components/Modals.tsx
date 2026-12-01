@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Icon } from "./Icon";
 import { Avatar } from "./Avatar";
+import { LeadTasks } from "./LeadTasks";
 import { useStore } from "./store";
 import { CommentThread } from "./CommentThread";
 import { CONTENT_TYPES, POST_STAGES, stagesForType, defaultStages, VIDEO_PACKAGES, ONBOARDING_TASKS, monthKey, monthLabel, HOOK_TYPES, approvalStatusMeta, clientReviewMeta, visibleClientsFor, driveThumbnailSrc, PIPELINE_STAGES, LEAD_SOURCES, todayISO, type ContentType } from "@/lib/data";
@@ -426,6 +427,13 @@ function TaskModal() {
   );
 }
 
+// ISO → стойност за <input type="datetime-local"> в местно време.
+const toLocalInput = (iso?: string | null) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
 function LeadModal() {
   const { modal, closeModal, addLead, updateLead, deleteLead, openModal, currentUser, team, clients } = useStore();
   const editing = modal?.kind === "lead" && modal.mode === "edit" ? modal.lead : null;
@@ -433,8 +441,8 @@ function LeadModal() {
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<LeadForm>({
     resolver: zodResolver(leadSchema),
     defaultValues: editing
-      ? { name: editing.name, contact: editing.contact, value: editing.value, stage: editing.stage, owner: editing.owner, source: editing.source ?? "cold", referred_by_client_id: editing.referred_by_client_id ?? "", referred_by_name: editing.referred_by_name ?? "", videos_per_month: editing.videos_per_month ?? 0, monthly_fee: editing.monthly_fee ?? 0 }
-      : { name: "", contact: "", value: 0, stage: "new", owner: currentUser.initials, source: "cold", referred_by_client_id: "", referred_by_name: "", videos_per_month: 0, monthly_fee: 0 },
+      ? { name: editing.name, contact: editing.contact, value: editing.value, stage: editing.stage, owner: editing.owner, source: editing.source ?? "cold", referred_by_client_id: editing.referred_by_client_id ?? "", referred_by_name: editing.referred_by_name ?? "", videos_per_month: editing.videos_per_month ?? 0, monthly_fee: editing.monthly_fee ?? 0, discovery_at: toLocalInput(editing.discovery_at), notes: editing.notes ?? "" }
+      : { name: "", contact: "", value: 0, stage: "new", owner: currentUser.initials, source: "cold", referred_by_client_id: "", referred_by_name: "", videos_per_month: 0, monthly_fee: 0, discovery_at: "", notes: "" },
   });
   const onSubmit = (f: LeadForm) => (editing ? updateLead(editing.id, f) : addLead(f));
   const isReferral = watch("source") === "referral";
@@ -463,6 +471,19 @@ function LeadModal() {
           {isReferral && (
             <div className="bm-field"><label className="bm-label">…или име на препоръчител (ако не е клиент)</label><input className="bm-input" {...register("referred_by_name")} placeholder="напр. Мария Георгиева" /></div>
           )}
+
+          <div className="ld-sec">
+            <div className="ld-sec__t">Discovery call</div>
+            <div className="bm-field"><label className="bm-label">Кога е разговорът</label><input className="bm-input" type="datetime-local" step={900} {...register("discovery_at")} /><span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>Показва се върху картата и в „Преди офертата“. Празно = още не е насрочен.</span></div>
+            <div className="bm-field"><label className="bm-label">Бележки от разговора</label><textarea className="bm-textarea" style={{ minHeight: 90 }} {...register("notes")} placeholder="Какво продават · какъв е проблемът · бюджет · кой взема решението · кога искат да започнат" /></div>
+          </div>
+
+          <div className="ld-sec">
+            <div className="ld-sec__t">Задачи със срок</div>
+            {editing
+              ? <LeadTasks leadId={editing.id} />
+              : <span className="bm-text-subtle" style={{ fontSize: "var(--bm-text-xs)" }}>Първо добави сделката — после я отвори и сложи задачите със срок.</span>}
+          </div>
         </div>
         <div className="bm-modal__footer" style={{ justifyContent: editing && currentUser.isAdmin ? "space-between" : "flex-end" }}>
           {editing && currentUser.isAdmin && (

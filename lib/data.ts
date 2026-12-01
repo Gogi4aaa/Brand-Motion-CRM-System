@@ -851,7 +851,7 @@ export const invStatusMeta = (s: InvStatus) =>
 export const taskStatusLabel = (s: TaskStatus) =>
   ({ todo: "За правене", inprogress: "В процес", review: "За преглед", done: "Готово" }[s]);
 
-export type LeadStage = "new" | "meeting" | "proposal" | "won" | "lost" | "waiting";
+export type LeadStage = "new" | "discovery" | "meeting" | "proposal" | "won" | "lost" | "waiting";
 // Откъде идва лийдът. „referral" отключва връзка към препоръчалия (клиент/име).
 export type LeadSource = "cold" | "referral" | "inbound" | "social" | "event" | "other";
 
@@ -869,10 +869,24 @@ export interface Lead {
   videos_per_month?: number | null; // договорени видеа на месец — пренасят се в клиента (0059)
   monthly_fee?: number | null;      // договорена месечна такса (value е общата стойност на сделката)
   stage_changed_at?: string | null; // откога е в текущия етап (0066)
+  discovery_at?: string | null;     // дата и час на discovery разговора (0067)
+  notes?: string;                   // бележки от разговора: нужди, бюджет, кой решава
+}
+
+// Задача по сделка със срок (0067) — „изпрати примери до петък“.
+export interface LeadTask {
+  id: string;
+  lead_id: string;
+  title: string;
+  due_date: string | null; // ISO yyyy-mm-dd
+  done: boolean;
+  done_at?: string | null;
+  created_at?: string;
 }
 
 export const PIPELINE_STAGES: { key: LeadStage; title: string; dot: string }[] = [
   { key: "new", title: "Потенциални клиенти", dot: "var(--bm-slate-400)" },
+  { key: "discovery", title: "Discovery call", dot: "var(--bm-brand-500)" },
   { key: "meeting", title: "Проведена среща", dot: "var(--bm-info-500)" },
   { key: "proposal", title: "Оферта", dot: "var(--bm-warning-500)" },
   { key: "won", title: "Спечелени", dot: "var(--bm-success-500)" },
@@ -884,12 +898,71 @@ export const PIPELINE_STAGES: { key: LeadStage; title: string; dot: string }[] =
 export const leadStageMeta = (s: LeadStage) =>
   ({
     new: { cls: "bm-badge--neutral", label: "Потенциален" },
+    discovery: { cls: "bm-badge--brand", label: "Discovery call" },
     meeting: { cls: "bm-badge--info", label: "Среща" },
     proposal: { cls: "bm-badge--warning", label: "Оферта" },
     won: { cls: "bm-badge--success", label: "Спечелен" },
     lost: { cls: "bm-badge--danger", label: "Загубен" },
     waiting: { cls: "bm-badge--neutral", label: "На изчакване" },
   }[s]);
+
+// ---- Преди офертата: на кого трябва да отделя време (0067) ------------------
+// Етапите, в които сделката още чака ТЕБ — разговор, подготовка, оферта.
+export const PRE_OFFER_STAGES: LeadStage[] = ["new", "discovery", "meeting"];
+export const isPreOffer = (l: Lead) => PRE_OFFER_STAGES.includes(l.stage);
+
+const leadDayDiff = (iso: string, now: number) => {
+  const a = new Date(iso.length === 10 ? iso + "T12:00:00" : iso); a.setHours(12, 0, 0, 0);
+  const b = new Date(now); b.setHours(12, 0, 0, 0);
+  return Math.round((a.getTime() - b.getTime()) / 86400000);
+};
+/** „днес“, „утре“, „след 3 дни“, „преди 2 дни“ */
+export const relDay = (iso: string, now: number) => {
+  const d = leadDayDiff(iso, now);
+  if (d === 0) return "днес";
+  if (d === 1) return "утре";
+  if (d === -1) return "вчера";
+  return d > 0 ? `след ${d} дни` : `преди ${-d} дни`;
+};
+export const fmtCallWhen = (iso: string) =>
+  new Date(iso).toLocaleString("bg-BG", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+export type LeadNextTone = "danger" | "warn" | "info" | "none";
+export interface LeadNext {
+  tone: LeadNextTone;
+  label: string;   // какво следва
+  when: string;    // кога — кратко
+  score: number;   // по-голямо = по-спешно
+  overdue: number; // брой просрочени задачи
+  open: number;    // брой отворени задачи
+}
+/** Следващото нещо, което сделката иска от теб: разговор, задача или „няма стъпка“. */
+export function leadNext(lead: Lead, tasks: LeadTask[], now: number): LeadNext {
+  const open = tasks.filter((t) => t.lead_id === lead.id && !t.done);
+  const dated = open.filter((t) => t.due_date).sort((a, b) => a.due_date!.localeCompare(b.due_date!));
+  const overdue = dated.filter((t) => leadDayDiff(t.due_date!, now) < 0);
+  const base = { overdue: overdue.length, open: open.length };
+  const call = lead.discovery_at && (lead.stage === "new" || lead.stage === "discovery") ? lead.discovery_at : null;
+  const callDiff = call ? leadDayDiff(call, now) : null;
+
+  if (overdue.length) {
+    const t = overdue[0];
+    return { ...base, tone: "danger", label: t.title, when: `срокът мина ${relDay(t.due_date!, now)}`, score: 900 - leadDayDiff(t.due_date!, now) * 10 };
+  }
+  if (call && callDiff !== null && callDiff < 0 && new Date(call).getTime() < now) {
+    return { ...base, tone: "warn", label: "Разговорът мина — запиши резултата и премести сделката", when: relDay(call, now), score: 700 - callDiff * 5 };
+  }
+  if (call && callDiff !== null && callDiff <= 1 && new Date(call).getTime() >= now - 3600000) {
+    return { ...base, tone: callDiff === 0 ? "warn" : "info", label: "Discovery call", when: fmtCallWhen(call), score: 650 - callDiff * 50 };
+  }
+  if (dated.length) {
+    const t = dated[0]; const d = leadDayDiff(t.due_date!, now);
+    return { ...base, tone: d <= 1 ? "warn" : "info", label: t.title, when: `до ${relDay(t.due_date!, now)}`, score: 500 - Math.min(d, 40) * 10 };
+  }
+  if (call) return { ...base, tone: "info", label: "Discovery call", when: fmtCallWhen(call), score: 300 - Math.min(callDiff || 0, 40) * 5 };
+  if (open.length) return { ...base, tone: "info", label: open[0].title, when: "без срок", score: 120 };
+  return { ...base, tone: "none", label: "Няма следваща стъпка", when: "", score: 100 };
+}
 
 export const LEAD_SOURCES: { id: LeadSource; label: string }[] = [
   { id: "cold", label: "Студен контакт" },
